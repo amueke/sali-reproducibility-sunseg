@@ -4,10 +4,6 @@ Code, training settings and per-seed results for:
 
 > Mueke, A., Yildiz, O., Subasi, A. (2026). *Reproducibility and evaluation protocol sensitivity in video polyp segmentation: A multi-seed audit of SALI on SUN-SEG.* CSCI 2026, Research Track on Pattern Recognition and Computer Vision (RTPC). In press.
 
-and the follow-up failure analysis:
-
-> Mueke, A., Yildiz, O., Subasi, A. *Where and why video polyp segmentation fails: a cross-model, cross-dataset failure analysis.* Submitted.
-
 This repository contains **no images, annotations, prediction maps or trained weights**. The SUN Colonoscopy Video Database and SUN-SEG annotations must be requested from their providers (see *Data* below). SALI's own code and released weights are at https://github.com/Scatteredrain/SALI.
 
 ## What is here
