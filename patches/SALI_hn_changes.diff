@@ -1,0 +1,75 @@
+diff -ruN '--exclude=.git' '--exclude=.eggs' '--exclude=snapshot' '--exclude=datasets' '--exclude=build' '--exclude=__pycache__' '--exclude=*.pth' '--exclude=*.so' '--exclude=*.egg-info' '--exclude=*.orig' '--exclude=*.out' '--exclude=*.log' '--exclude=res' '--exclude=results' '--exclude=pretrained' a/lib/ops_align/version.py b/lib/ops_align/version.py
+--- a/lib/ops_align/version.py	2024-12-23 09:34:24.000000000 -0500
++++ b/lib/ops_align/version.py	2026-10-24 22:47:59.212223000 -0400
+@@ -1,5 +1,5 @@
+ # GENERATED VERSION FILE
+-# TIME: Thu Feb  1 19:11:09 2024
++# TIME: Sat Oct 24 22:47:59 2026
+ __version__ = '1.2.0+b02e63a'
+ short_version = '1.2.0'
+ version_info = (1, 2, 0)
+diff -ruN '--exclude=.git' '--exclude=.eggs' '--exclude=snapshot' '--exclude=datasets' '--exclude=build' '--exclude=__pycache__' '--exclude=*.pth' '--exclude=*.so' '--exclude=*.egg-info' '--exclude=*.orig' '--exclude=*.out' '--exclude=*.log' '--exclude=res' '--exclude=results' '--exclude=pretrained' a/train_video.py b/train_video.py
+--- a/train_video.py	2024-12-23 09:34:24.000000000 -0500
++++ b/train_video.py	2026-11-04 13:27:02.262812000 -0500
+@@ -32,6 +32,17 @@
+     wiou = 1 - (inter + 1) / (union - inter + 1)
+     return (wbce + wiou).mean()
+ 
++def hard_neg_loss(pred, mask, ratio=3):
++    import torch.nn.functional as F
++    bce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
++    total = 0.0
++    for b in range(pred.shape[0]):
++        l = bce[b][mask[b] < 0.5]
++        k = min(l.numel(), max(ratio * int((mask[b] >= 0.5).sum().item()), 1))
++        if k > 0: total = total + l.topk(k).values.mean()
++    return total / pred.shape[0]
++
++
+ def cofficent_calculate(preds,gts,threshold=0.5):
+     eps = 1e-5
+     preds = preds > threshold
+@@ -76,7 +87,7 @@
+             # print('case: ',case_idx)
+             # print('mem_t: ',model.mem_bank.T)
+             preds = model(images, case_idx, mode='train', gt_mem=gt_mem, use_mem=True, add_mem=False)
+-            loss = structure_loss(preds[0], gt) + structure_loss(preds[1], gt) + structure_loss(preds[2], gt) + structure_loss(preds[3], gt) 
++            loss = structure_loss(preds[0], gt) + structure_loss(preds[1], gt) + structure_loss(preds[2], gt) + structure_loss(preds[3], gt) + 1.0 * hard_neg_loss(preds[3], gt) 
+             loss.backward()
+ 
+             clip_gradient(optimizer, opt.clip)
+@@ -229,6 +240,11 @@
+     parser.add_argument('--valonly', action='store_true', default=False, help='skip training during training')
+     
+     opt = parser.parse_args()
++    import random as _r, numpy as _np
++    _r.seed(opt.seed); _np.random.seed(opt.seed)
++    torch.manual_seed(opt.seed); torch.cuda.manual_seed_all(opt.seed)
++    torch.backends.cudnn.deterministic = True
++    torch.backends.cudnn.benchmark = False
+ 
+     save_path = opt.save_path
+     if not os.path.exists(save_path):
+@@ -247,7 +263,7 @@
+     logging.info("Network-Train")
+ 
+     #freeze_network(model)
+-    optimizer = torch.optim.Adam(model.parameters(), opt.lr)
++    optimizer = torch.optim.Adam(model.parameters(), opt.lr, weight_decay=1e-4)
+ 
+ 
+     # load data
+@@ -287,10 +303,11 @@
+         model.cuda(0)
+         val(val_loader, model, epoch, save_path, writer, opt.mem_freq)
+         model.mem_bank.clear_memory()
+-        model = torch.nn.DataParallel(model,device_ids=[0,1]) 
++        torch.save(model.state_dict(), save_path + 'Net_epoch_{}.pth'.format(epoch))
++        model = torch.nn.DataParallel(model,device_ids=[0]) 
+ 
+         if epoch % 5 == 0:
+-            train_loader = get_loader(dataset=opt.dataset,
++            train_loader = get_loader(dataset_root=opt.dataset_root,
+                               batchsize=opt.batchsize,
+                               trainsize=opt.trainsize,
+                               train_split=opt.trainsplit,

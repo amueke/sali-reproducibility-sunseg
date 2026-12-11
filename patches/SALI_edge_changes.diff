@@ -1,0 +1,123 @@
+diff -ruN '--exclude=.git' '--exclude=.eggs' '--exclude=snapshot' '--exclude=datasets' '--exclude=build' '--exclude=__pycache__' '--exclude=*.pth' '--exclude=*.so' '--exclude=*.egg-info' '--exclude=*.orig' '--exclude=*.out' '--exclude=*.log' '--exclude=res' '--exclude=results' '--exclude=pretrained' '--exclude=imgs' a/dataloaders/video_list.py b/dataloaders/video_list.py
+--- a/dataloaders/video_list.py	2024-12-23 09:34:24.000000000 -0500
++++ b/dataloaders/video_list.py	2026-11-02 21:02:58.589932000 -0500
+@@ -157,6 +157,7 @@
+             names+= [self.image_list[index][i].split('/')[-1]]
+         for i in range(len(self.gt_list[index])):
+             gts +=[self.binary_loader(self.gt_list[index][i])]
++        gts += [self.binary_loader(self.gt_list[index][1].replace('/GT/', '/Edge/'))]
+         #print(names)
+         scene= self.image_list[index][0].split('/')[-3]  
+ 
+@@ -169,7 +170,7 @@
+         for i in range(len(imgs)):
+             imgs[i] = self.img_transform(imgs[i])
+         for i in range(len(gts)):
+-            gts[i] = randomPeper(gts[i])
++            if i < 2: gts[i] = randomPeper(gts[i])
+             gts[i] = self.gt_transform(gts[i])
+ 
+         case_idx = self.case_idx[index]
+diff -ruN '--exclude=.git' '--exclude=.eggs' '--exclude=snapshot' '--exclude=datasets' '--exclude=build' '--exclude=__pycache__' '--exclude=*.pth' '--exclude=*.so' '--exclude=*.egg-info' '--exclude=*.orig' '--exclude=*.out' '--exclude=*.log' '--exclude=res' '--exclude=results' '--exclude=pretrained' '--exclude=imgs' a/lib/model.py b/lib/model.py
+--- a/lib/model.py	2024-12-23 09:34:24.000000000 -0500
++++ b/lib/model.py	2026-11-02 21:02:58.591807000 -0500
+@@ -179,6 +179,7 @@
+         self.first_case_gt = None
+ 
+         self.membranch = MemBranch(indim=32)
++        self.edge_head = nn.Sequential(nn.Conv2d(32, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(inplace=True), nn.Conv2d(32, 1, 1))
+ 
+         self.freeze_bn()
+ 
+@@ -240,8 +241,9 @@
+         out = self.backbone.decoder(corr_vol_neibor)
+         # seperate mask of different scale 
+         mask_mem = out[-1][::-1]
+-        out = out[:-1]
+-        return out
++        out = list(out[:-1])
++        edge = F.interpolate(self.edge_head(corr_vol_neibor[0]), size=image_cur.shape[-2:], mode='bilinear', align_corners=False)
++        return out + [edge]
+ 
+     def val_longshort(self, x, case_idx=0, gt_mem=None, use_mem=False, add_mem=False):
+             
+diff -ruN '--exclude=.git' '--exclude=.eggs' '--exclude=snapshot' '--exclude=datasets' '--exclude=build' '--exclude=__pycache__' '--exclude=*.pth' '--exclude=*.so' '--exclude=*.egg-info' '--exclude=*.orig' '--exclude=*.out' '--exclude=*.log' '--exclude=res' '--exclude=results' '--exclude=pretrained' '--exclude=imgs' a/lib/ops_align/version.py b/lib/ops_align/version.py
+--- a/lib/ops_align/version.py	2024-12-23 09:34:24.000000000 -0500
++++ b/lib/ops_align/version.py	2026-10-24 22:47:59.212223000 -0400
+@@ -1,5 +1,5 @@
+ # GENERATED VERSION FILE
+-# TIME: Thu Feb  1 19:11:09 2024
++# TIME: Sat Oct 24 22:47:59 2026
+ __version__ = '1.2.0+b02e63a'
+ short_version = '1.2.0'
+ version_info = (1, 2, 0)
+diff -ruN '--exclude=.git' '--exclude=.eggs' '--exclude=snapshot' '--exclude=datasets' '--exclude=build' '--exclude=__pycache__' '--exclude=*.pth' '--exclude=*.so' '--exclude=*.egg-info' '--exclude=*.orig' '--exclude=*.out' '--exclude=*.log' '--exclude=res' '--exclude=results' '--exclude=pretrained' '--exclude=imgs' a/train_video.py b/train_video.py
+--- a/train_video.py	2024-12-23 09:34:24.000000000 -0500
++++ b/train_video.py	2026-11-02 21:02:58.594594000 -0500
+@@ -32,6 +32,13 @@
+     wiou = 1 - (inter + 1) / (union - inter + 1)
+     return (wbce + wiou).mean()
+ 
++def edge_loss(pred, edge):
++    import torch.nn.functional as F
++    pos = edge.sum()
++    w = (edge.numel() - pos) / (pos + 1.0)
++    return F.binary_cross_entropy_with_logits(pred, edge, pos_weight=w)
++
++
+ def cofficent_calculate(preds,gts,threshold=0.5):
+     eps = 1e-5
+     preds = preds > threshold
+@@ -66,7 +73,7 @@
+ 
+             images = [x.cuda() for x in data_blob[0]] # Frames*3
+             gt_mem = data_blob[1][0].cuda()   
+-            gt = data_blob[1][1].cuda()   
++            gt = data_blob[1][1].cuda(); edge = data_blob[1][2].cuda()   
+             case_idx = data_blob[2]
+ 
+             ## memory 
+@@ -76,7 +83,7 @@
+             # print('case: ',case_idx)
+             # print('mem_t: ',model.mem_bank.T)
+             preds = model(images, case_idx, mode='train', gt_mem=gt_mem, use_mem=True, add_mem=False)
+-            loss = structure_loss(preds[0], gt) + structure_loss(preds[1], gt) + structure_loss(preds[2], gt) + structure_loss(preds[3], gt) 
++            loss = structure_loss(preds[0], gt) + structure_loss(preds[1], gt) + structure_loss(preds[2], gt) + structure_loss(preds[3], gt) + 1.0 * edge_loss(preds[4], edge) 
+             loss.backward()
+ 
+             clip_gradient(optimizer, opt.clip)
+@@ -229,6 +236,11 @@
+     parser.add_argument('--valonly', action='store_true', default=False, help='skip training during training')
+     
+     opt = parser.parse_args()
++    import random as _r, numpy as _np
++    _r.seed(opt.seed); _np.random.seed(opt.seed)
++    torch.manual_seed(opt.seed); torch.cuda.manual_seed_all(opt.seed)
++    torch.backends.cudnn.deterministic = True
++    torch.backends.cudnn.benchmark = False
+ 
+     save_path = opt.save_path
+     if not os.path.exists(save_path):
+@@ -247,7 +259,7 @@
+     logging.info("Network-Train")
+ 
+     #freeze_network(model)
+-    optimizer = torch.optim.Adam(model.parameters(), opt.lr)
++    optimizer = torch.optim.Adam(model.parameters(), opt.lr, weight_decay=1e-4)
+ 
+ 
+     # load data
+@@ -287,10 +299,11 @@
+         model.cuda(0)
+         val(val_loader, model, epoch, save_path, writer, opt.mem_freq)
+         model.mem_bank.clear_memory()
+-        model = torch.nn.DataParallel(model,device_ids=[0,1]) 
++        torch.save(model.state_dict(), save_path + 'Net_epoch_{}.pth'.format(epoch))
++        model = torch.nn.DataParallel(model,device_ids=[0]) 
+ 
+         if epoch % 5 == 0:
+-            train_loader = get_loader(dataset=opt.dataset,
++            train_loader = get_loader(dataset_root=opt.dataset_root,
+                               batchsize=opt.batchsize,
+                               trainsize=opt.trainsize,
+                               train_split=opt.trainsplit,

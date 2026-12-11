@@ -1,0 +1,13 @@
+tensorboardX
+future
+lmdb
+numpy
+pyyaml
+requests
+tqdm
+yapf
+pillow
+scipy
+scikit-image
+imageio
+thop

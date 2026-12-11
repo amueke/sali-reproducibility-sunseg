@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite the paper below."
+title: "Reproducibility of SALI on SUN-SEG: code, training settings and per-seed results"
+authors:
+  - family-names: Mueke
+    given-names: Austin
+    orcid: "https://orcid.org/0009-0005-3819-9769"
+    affiliation: "University at Albany, SUNY"
+  - family-names: Yildiz
+    given-names: Osman
+    affiliation: "University at Albany, SUNY"
+  - family-names: Subasi
+    given-names: Abdulhamit
+    affiliation: "University at Albany, SUNY"
+repository-code: "https://github.com/amueke/sali-reproducibility-sunseg"
+license: MIT
+preferred-citation:
+  type: conference-paper
+  title: "Reproducibility and evaluation protocol sensitivity in video polyp segmentation: A multi-seed audit of SALI on SUN-SEG"
+  authors:
+    - family-names: Mueke
+      given-names: Austin
+    - family-names: Yildiz
+      given-names: Osman
+    - family-names: Subasi
+      given-names: Abdulhamit
+  conference:
+    name: "CSCI 2026, Research Track on Pattern Recognition and Computer Vision (RTPC)"
+  year: 2026

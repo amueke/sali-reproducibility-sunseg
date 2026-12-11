@@ -1,0 +1,37 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage{url}
+
+
+\newcommand{\Sa}{$S_\alpha$}
+\newcommand{\Ep}{$E_\phi$}
+\newcommand{\Fw}{$F_\beta^w$}
+\newcommand{\Fb}{$F_\beta$}
+\newcommand{\pmsd}[2]{#1\,$\pm$\,#2}
+
+\begin{document}
+\begin{minipage}{12.2cm}\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=3pt, align=center, inner sep=5pt, line width=0.6pt},
+  acc/.style={box, draw=blue!60!black, fill=blue!8, line width=1pt},
+  arr/.style={-{Stealth[length=2.4mm]}, line width=0.6pt}]
+  \node[box] (rw) at (0,1.7) {\textbf{Released weights}\\ MICCAI 2024 release};
+  \node[box] (pc) at (0,-0.9) {\textbf{Public code}\\ GitHub snapshot};
+  \node[box, align=left] (fx) at (4.3,-0.9) {\textbf{Retrain with paper recipe}\\ Weight decay $10^{-4}$, as in paper\\ Seeds 2021, 2022, 2023\\ 30 epochs, constant LR\\ Keep best and final epoch};
+  \node[box, minimum height=4.6cm] (tb) at (8.4,0.35) {\textbf{VPS toolbox}\\ commit 4b2d87e\\ 6 metrics,\\ mean and max};
+  \node[acc, minimum height=4.6cm] (cp) at (11.6,0.35) {\textbf{Compare with}\\ \textbf{published SALI}\\ Table 2,\\ Fig. 2};
+  \draw[arr] (rw.east) -- node[above, font=\footnotesize]{re-score only, no training} (rw.east -| tb.west);
+  \draw[arr] (pc) -- (fx);
+  \draw[arr] (fx.east) -- (fx.east -| tb.west);
+  \draw[arr] (tb) -- (cp);
+\end{tikzpicture}}\end{minipage}
+\end{document}

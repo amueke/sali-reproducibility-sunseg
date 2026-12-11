@@ -1,0 +1,5 @@
+Method,Split,Smeasure,meanEm,maxEm,wFmeasure,meanDice,maxDice
+PNSPlus,TestEasyDataset/Unseen,0.806,0.798,0.898,0.676,0.678,0.757
+PNSPlus,TestHardDataset/Unseen,0.797,0.793,0.873,0.654,0.661,0.738
+SALI,TestEasyDataset/Unseen,0.87,0.92,0.93,0.794,0.813,0.825
+SALI,TestHardDataset/Unseen,0.874,0.92,0.926,0.79,0.813,0.822
