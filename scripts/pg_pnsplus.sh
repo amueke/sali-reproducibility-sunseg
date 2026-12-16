@@ -5,10 +5,10 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=03:00:00
-#SBATCH --output=$REPO_ROOT/logs/pg-pns-%j.out
+#SBATCH --output=logs/pg-pns-%j.out
 # Build the PNS+ CUDA module for Python 3.10 (sali env), then run PNS+ on PolypGen.
 set -e
-BASE=$WORK_ROOT
+BASE=${BASE:-$(dirname ${REPO_ROOT:-$PWD})}
 R=$BASE/vps-repro
 export CUDA_HOME=$BASE/envs/cuda117
 export PATH=$CUDA_HOME/bin:$PATH

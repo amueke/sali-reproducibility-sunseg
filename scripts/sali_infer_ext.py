@@ -12,7 +12,7 @@ normalisation, saved as uint8 PNG). Additions:
     position, so this is mathematically identical to the original, only lighter on GPU memory.
     Use --chunk 0 for the original un-chunked code.
 Usage (WSL, env 'sali'):
-  python $REPO_ROOT/scripts/sali_infer.py
+  python /mnt/c/Users/amuek/Projects/vps-repro/scripts/sali_infer.py
 """
 import os, sys, argparse, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

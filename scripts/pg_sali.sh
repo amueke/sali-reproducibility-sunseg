@@ -5,13 +5,13 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=04:00:00
-#SBATCH --output=$REPO_ROOT/logs/pg-sali-%j.out
+#SBATCH --output=logs/pg-sali-%j.out
 # PolypGen (test-only) inference with the seeded SALI reference checkpoints.
 # Usage: sbatch scripts/pg_sali.sh 2021   (then 2022, 2023)
 set -u
 SEED=${1:?give seed: 2021, 2022 or 2023}
-R=$REPO_ROOT
-PY=$ENV_ROOT/sali/bin/python
+R=${REPO_ROOT:-$PWD}
+PY=${PY:-$(dirname $R)/envs/sali/bin/python}
 D=$R/repos/SALI/snapshot/SALI_paper30_seeded_$SEED
 export OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4
 echo "seed $SEED  host $(hostname)  $(date)"

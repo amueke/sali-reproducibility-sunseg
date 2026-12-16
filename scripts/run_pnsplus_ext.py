@@ -1,7 +1,7 @@
 """Run the released PNS+ checkpoint on SUN-SEG Easy-Unseen and Hard-Unseen with the repo's own
 test code (repos/VPS/scripts/my_test.py: AutoTest, Test_Dataset, 256x448 input, 5-frame clips)
 and copy the maps to preds/own/PNSPlus/<split>/<case>/*.png.
-Usage (WSL, env 'pns'):  python $REPO_ROOT/scripts/run_pnsplus.py"""
+Usage (WSL, env 'pns'):  python /mnt/c/Users/amuek/Projects/vps-repro/scripts/run_pnsplus.py"""
 import os, sys, shutil, glob
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VPS = os.path.join(ROOT, 'repos', 'VPS')
